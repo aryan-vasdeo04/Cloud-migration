@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>TPCODL Live Architecture Prototype</title>
+<meta name="claude:search" content="Interactive prototype of the TPCODL cloud-led energy accounting and near-real-time analytics design: live event simulator, timing policies, 11-entity data model, 24-week roadmap, financial calculator and risk register.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b2330;--mu:#5d6878;--bd:#d9dee6;--ac:#0b6bcb;--ok:#1a8f4d;--wn:#c77700;--bad:#c0392b;--src:#e8f1fb;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#12161d;--card:#1b222d;--tx:#e6eaf0;--mu:#9aa6b8;--bd:#2d3746;--ac:#5aa9ff;--ok:#43c97b;--wn:#f0a93a;--bad:#ff6b5b;--src:#1c2b40;color-scheme:dark}}
+*{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--tx);font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:14px 18px;border-bottom:1px solid var(--bd);background:var(--card)}h1{font-size:17px;margin:0}header p{margin:2px 0 0;color:var(--mu);font-size:12px}
+nav{display:flex;gap:4px;padding:8px 14px;overflow-x:auto;background:var(--card);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:5}
+nav button{border:0;background:none;color:var(--mu);padding:7px 12px;border-radius:8px;cursor:pointer;font:inherit;white-space:nowrap}nav button.on{background:var(--src);color:var(--ac);font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:16px}section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}.card h2{font-size:14px;margin:0 0 8px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.grow{flex:1;min-width:240px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.kpi div{background:var(--bg);border-radius:10px;padding:8px 10px}.kpi b{display:block;font-size:20px}.kpi span{color:var(--mu);font-size:11px}
+select,input[type=range]{font:inherit;accent-color:var(--ac)}select{padding:5px;border-radius:6px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
+.btn{border:1px solid var(--ac);background:var(--ac);color:#fff;border-radius:8px;padding:6px 14px;cursor:pointer;font:inherit}.btn.alt{background:none;color:var(--ac)}
+svg{width:100%;height:auto;display:block}svg text{fill:var(--tx);font:11px system-ui}svg .mu{fill:var(--mu);font-size:10px}
+.node rect{fill:var(--card);stroke:var(--bd);stroke-width:1.2}.node.new rect{stroke:var(--ac);fill:var(--src)}.node.keep rect{stroke-dasharray:4 3}.node.hot rect{stroke:var(--wn);stroke-width:2.5}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--bd);vertical-align:top}th{color:var(--mu);font-weight:600}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:600}.High{background:#c0392b22;color:var(--bad)}.Medium{background:#c7770022;color:var(--wn)}.pass{color:var(--ok)}.fail{color:var(--bad)}
+.q{max-height:170px;overflow:auto;font-size:12px}.q div{padding:3px 6px;border-bottom:1px solid var(--bd)}.note{color:var(--mu);font-size:12px}
+.bar{height:16px;background:var(--ac);border-radius:3px}.tl{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.tl div{background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:8px;cursor:pointer;font-size:12px}.tl div.on{border-color:var(--ac);background:var(--src)}
+@media(max-width:700px){.tl{grid-template-columns:repeat(2,1fr)}}
+</style></head><body>
+<header><h1>TPCODL · Cloud-led energy accounting &amp; near-real-time analytics</h1><p>Live prototype of Deliverables 01–08 · Group 1 · figures from the submission; simulation is illustrative, not a production SLA</p></header>
+<nav id="nav"></nav>
+<main>
+<section id="s0">
+<div class="card"><div class="row"><h2 class="grow">Architecture: current vs target (click ▶ to run live events)</h2>
+<select id="view"><option value="t">Target: AWS event-driven hybrid</option><option value="c">Current state (documented)</option></select>
+<select id="pol"></select><label class="note">Speed <input id="spd" type="range" min="1" max="4" value="2"></label>
+<button class="btn" id="run">▶ Run</button><button class="btn alt" id="rst">Reset</button></div>
+<svg id="arch" viewBox="0 0 900 330"></svg>
+<div class="note" id="clock"></div></div>
+<div class="kpi card" id="kpi"></div>
+<div class="row"><div class="card grow"><h2>Exception case queue (one case per unresolved issue)</h2><div class="q" id="cases"></div></div>
+<div class="card grow"><h2>Why this design</h2><p class="note">UDS stays authoritative for official accounting. We add read-only validation, one actionable case per issue, and a separate periodic reconciliation path. No OT connection, no write-back. Cloud parts are recommendations, not current TPCODL deployments. [D03]</p></div></div>
+</section>
+
+<section id="s1">
+<div class="card"><h2>Does the processing policy meet the decision window? (E02 replay, 1,408 meters, 135,168 slots)</h2>
+<div class="row"><label>Hypothetical window <select id="win"><option value="300">5 min</option><option value="900">15 min</option><option value="1800" selected>30 min</option><option value="3600">60 min</option></select></label><span class="note">Percent of exceptions visible within the window</span></div>
+<div id="tim"></div></div>
+<div class="card"><h2>p95 dispatch delays by policy</h2><table id="p95"></table><p class="note">Event receipt dispatch is idealized; source delivery, queue, compute and display latency are excluded. All 5 final-state checks passed in all 15 runs.</p></div>
+</section>
+
+<section id="s2">
+<div class="card"><h2>Logical data model: 11 entities (click one)</h2><svg id="erd" viewBox="0 0 900 360"></svg><div id="ent" class="note">Mappings are effective-dated, events and balances are versioned, and interval residuals are kept apart from settled billed differences.</div></div>
+</section>
+
+<section id="s3">
+<div class="card"><h2>24-week gated roadmap (click a wave)</h2><div class="tl" id="tl"></div><div id="wv" class="note" style="margin-top:10px"></div></div>
+<div class="card"><h2>Six critical gates</h2><table id="gates"></table></div>
+</section>
+
+<section id="s4">
+<div class="card"><h2>Investment calculator (₹ lakh; model F01/F02, 10% discount, 50% year-one ramp)</h2>
+<div class="row"><label>Platform path <select id="path"></select></label>
+<label>Steady annual benefit ₹<span id="bv"></span> L <input id="ben" type="range" min="2" max="30" step="0.5" value="6"></label></div>
+<div class="kpi" id="fin" style="margin-top:10px"></div>
+<p class="note" id="fnote"></p></div>
+</section>
+
+<section id="s5">
+<div class="card"><h2>Evidence: where the energy difference sits (feeder records, Nov 2025–Oct 2026, n=1,007)</h2><div id="bands"></div><p class="note">Top 101 feeders (decile) hold 33.38% of the subset energy difference. This guides investigation; it does not assume the difference is recoverable. [D01]</p></div>
+<div class="card"><h2>Risk register</h2><table id="risk"></table></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
+const tabs=['Architecture live','Timing policies','Data model','Roadmap & gates','Finance','Evidence & risk'];
+tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>show(i);$('nav').append(b)});
+function show(i){document.querySelectorAll('section').forEach((s,j)=>s.classList.toggle('on',i==j));[...$('nav').children].forEach((b,j)=>b.classList.toggle('on',i==j))}show(0);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+/* ---------- policies (E02) ---------- */
+const P=[{n:'Daily batch',i:86400,m:86400,rd:82653,md:82500,pass:0,w:[[0,0],[1.2,1.3],[2.3,2.2],[4.2,4.4]]},
+{n:'Hourly batch',i:3600,m:3600,rd:3563,md:3300,pass:0,w:[[.2,0],[25.7,25.4],[50.6,49.4],[100,100]]},
+{n:'15-minute batch',i:900,m:900,rd:890,md:600,pass:0,w:[[1,0],[100,100],[100,100],[100,100]]},
+{n:'3-minute micro-batch',i:180,m:180,rd:171,md:60,pass:1,w:[[100,100],[100,100],[100,100],[100,100]]},
+{n:'Event + 3-min timer',i:0,m:180,rd:0,md:60,pass:1,w:[[100,100],[100,100],[100,100],[100,100]]}];
+P.forEach((p,i)=>$('pol').add(new Option(p.n,i)));$('pol').value=3;
+/* ---------- architecture diagram ---------- */
+const T=[['MDM / meters','read-only export',20,40,'keep'],['OPTCL / GRIDCO','dumps, bulk supply',20,130,'keep'],['SAP · GIS','billing, network',20,220,'keep'],
+['S3 landing','timestamped raw',200,40,'new'],['SQS','event queue',200,130,'new'],['Timer','missing-reading check',200,220,'new'],
+['Lambda','validate · dedupe',380,85,'new'],['State store','current state',380,175,'new'],['Curated S3','Parquet · Athena',560,40,'new'],['Case queue','1 case per issue',560,130,'new'],['Energy Audit Cell','triage · close',560,220,'keep'],
+['UDS','official accounting',740,85,'keep'],['Regulatory reports','unchanged',740,190,'keep']];
+const C=[['MDM / meters','S3 landing'],['S3 landing','SQS'],['SQS','Lambda'],['Timer','Lambda'],['Lambda','State store'],['Lambda','Curated S3'],['Lambda','Case queue'],['Case queue','Energy Audit Cell'],['OPTCL / GRIDCO','S3 landing'],['SAP · GIS','State store'],['Curated S3','UDS'],['UDS','Regulatory reports']];
+const CUR=[['MDM / meters',20,40],['SAP · GIS',20,130],['OPTCL / GRIDCO',20,220],['UDS',300,130],['Energy Audit Cell',560,60],['Excel reconciliation',560,200],['Regulatory reports',760,130]];
+const CC=[['MDM / meters','UDS'],['SAP · GIS','UDS'],['OPTCL / GRIDCO','UDS'],['UDS','Energy Audit Cell'],['UDS','Excel reconciliation'],['Excel reconciliation','Regulatory reports']];
+let pos={};
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.append(e);return e}
+function drawArch(){const s=$('arch');s.innerHTML='';pos={};const cur=$('view').value=='c';
+const nodes=cur?CUR.map(n=>[n[0],{'UDS':'MDM+SAP+GIS integrated','Excel reconciliation':'monthly, division-level'}[n[0]]||'documented source',n[1],n[2],'keep']):T,con=cur?CC:C;
+nodes.forEach(n=>pos[n[0]]=[n[2]+60,n[3]+25]);
+con.forEach(c=>{const a=pos[c[0]],b=pos[c[1]];el('line',{x1:a[0]+55,y1:a[1],x2:b[0]-55,y2:b[1],stroke:'var(--mu)','stroke-width':1.3,'stroke-dasharray':c[0]=='Timer'?'4 3':''},s)});
+nodes.forEach(n=>{const g=el('g',{class:'node '+n[4],id:'n_'+n[0].replace(/\W/g,'')},s);el('rect',{x:n[2],y:n[3],width:120,height:50,rx:9},g);
+el('text',{x:n[2]+60,y:n[3]+22,'text-anchor':'middle'},g).textContent=n[0];el('text',{x:n[2]+60,y:n[3]+38,'text-anchor':'middle',class:'mu'},g).textContent=n[1]});
+el('text',{x:20,y:312,class:'mu'},s).textContent=cur?'Dashed = existing systems. UDS internals are untouched; Excel reconciliation is monthly.':'Blue = proposed cloud components; dashed = retained systems. Read-only, no write-back, no OT access.';
+s.append(el('g',{id:'pk'}))}
+$('view').onchange=drawArch;drawArch();
+/* ---------- live simulation ---------- */
+let S;function reset(){S={t:0,run:false,arr:[],cases:[],n:0,ok:0,exc:0,inw:0,lat:[],next:0};$('cases').innerHTML='';upd()}
+const win=()=>+$('win').value;
+function pct(a,q){if(!a.length)return 0;const b=[...a].sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor(q*b.length))]}
+function spawn(p){/* one reading from a random meter at sim time S.t */
+ const r=Math.random();let kind='ok',arrive=S.t+Math.random()*20;
+ if(r<.031){kind='missing'}else if(r<.031+.049){kind='invalid'}
+ const tick=(x,iv)=>iv?Math.ceil(x/iv)*iv:x;
+ let disp,lat;
+ if(kind=='missing'){const dl=S.t+900;disp=tick(dl,p.m)+Math.random()*3;lat=disp-dl}
+ else{disp=tick(arrive,p.i)+Math.random()*2;lat=disp-arrive+(p.i?0:Math.random()*4)}
+ S.n++;S.arr.push({kind,at:S.t,disp,lat,p});
+ if(kind=='ok')return;S.pend=(S.pend||[]);S.pend.push({kind,disp,lat,at:S.t});flash(kind)}
+function flash(kind){if($('view').value=='c')return;const a=pos['MDM / meters'],pk=el('circle',{r:4,cx:a[0]+55,cy:a[1],fill:kind=='ok'?'var(--ac)':'var(--wn)'},$('pk'));
+ const path=['S3 landing','SQS','Lambda'].concat(kind=='ok'?['State store']:['Case queue']);let k=0;const sp=()=>pos[path[k]];
+ (function step(){if(k>=path.length){pk.remove();return}const [x,y]=sp(),cx=+pk.getAttribute('cx'),cy=+pk.getAttribute('cy');let f=0;const go=()=>{f++;pk.setAttribute('cx',cx+(x-cx)*f/12);pk.setAttribute('cy',cy+(y-cy)*f/12);f<12?requestAnimationFrame(go):(k++,step())};go()})()}
+function tick(dt){const p=P[$('pol').value],sp=[60,600,3600,14400][$('spd').value-1];S.t+=dt*sp;
+ while(S.next<=S.t){spawn(p);S.next+=900/22}/* ~22 readings per sim-slot window */
+ S.pend=(S.pend||[]);const due=S.pend.filter(c=>c.disp<=S.t);S.pend=S.pend.filter(c=>c.disp>S.t);
+ due.forEach(c=>{S.exc++;S.lat.push(c.lat);const inw=c.lat<=win();if(inw)S.inw++;S.cases.unshift(c);
+  const d=document.createElement('div');d.innerHTML=`<b>${c.kind=='missing'?'Missing reading':'Invalid record'}</b> · visible after ${c.lat.toFixed(0)}s · <span class="${inw?'pass':'fail'}">${inw?'within':'outside'} ${win()/60}-min window</span>`;$('cases').prepend(d);if($('cases').children.length>40)$('cases').lastChild.remove()});
+ upd()}
+function upd(){const p=P[$('pol').value],h=Math.floor(S.t/3600),m=Math.floor(S.t%3600/60);
+ $('clock').textContent=`Simulated time ${String(h).padStart(2,'0')}h ${String(m).padStart(2,'0')}m · policy: ${p.n} · window ${win()/60} min (set on Timing tab)`;
+ const k=[['Readings',S.n],['Exceptions raised',S.exc],['On time',S.exc?(100*S.inw/S.exc).toFixed(1)+'%':'-'],['p95 delay',S.lat.length?pct(S.lat,.95).toFixed(0)+'s':'-'],['Open cases',(S.pend||[]).length]];
+ $('kpi').innerHTML=k.map(x=>`<div><b>${x[1]}</b><span>${x[0]}</span></div>`).join('')}
+let last=0;function loop(ts){if(S.run){tick(Math.min(.1,(ts-last)/1000));}last=ts;requestAnimationFrame(loop)}
+$('run').onclick=()=>{S.run=!S.run;$('run').textContent=S.run?'⏸ Pause':'▶ Run'};$('rst').onclick=()=>{reset();$('run').textContent='▶ Run'};$('pol').onchange=reset;reset();requestAnimationFrame(loop);
+/* ---------- timing ---------- */
+function timing(){const wi=[300,900,1800,3600].indexOf(win());$('tim').innerHTML=P.map(p=>{const v=p.w[wi],a=(v[0]+v[1])/2;return `<div class="row" style="margin:6px 0"><div style="width:170px">${p.n}</div><div class="grow"><div class="bar" style="width:${Math.max(a,.6)}%;background:${a>=95?'var(--ok)':a>25?'var(--wn)':'var(--bad)'}"></div></div><div style="width:150px">${a.toFixed(1)}% <span class="note">(rec ${v[0]}%, miss ${v[1]}%)</span></div></div>`}).join('');}
+$('win').onchange=()=>{timing();reset()};timing();
+$('p95').innerHTML='<tr><th>Policy</th><th>p95 receipt dispatch</th><th>p95 missing-check delay</th><th>5-min screen</th></tr>'+P.map(p=>`<tr><td>${p.n}</td><td>${p.rd.toLocaleString()} s</td><td>${p.md.toLocaleString()} s</td><td class="${p.pass?'pass':'fail'}">${p.pass?'Pass':'Outside window'}</td></tr>`).join('');
+/* ---------- ERD ---------- */
+const E={CONSUMER:['consumer_key','Tokenized identifier, tariff category, indexing status.',60,30],CONSUMER_ASSET_MAP:['map_id; consumer_key, asset_id','Effective-dated; valid from/to, mapping confidence.',60,150],ASSET:['asset_id','Feeder / DT, source code, division, active status.',330,150],ASSET_RELATION:['link_id; parent_id, child_id','Topology with valid from/to and confidence.',330,30],BILL_PERIOD:['bill_key + version; consumer_key','Period start/end, billed kWh, settlement status.',60,270],
+METER:['meter_id','Source, status, expected cadence, channel, unit.',600,270],METER_ASSET_MAP:['map_id; meter_id, asset_id','Valid from/to, boundary role (input/output).',600,150],METER_EVENT:['event_key + revision','Source, channel, interval start/end, value; versioned.',330,270],ENERGY_BALANCE:['asset_id + balance_type + window','Input vs comparable output/billed; interval vs settled kept separate.',600,30],EXCEPTION:['exception_id','Type, priority, state, deadline, first/last seen, owner.',330,330-0],PUBLISHED_REPORT:['report_row_id','Historical PDF rows; optional link to asset; validate codes.',600,330-0]};
+const L=[['CONSUMER','CONSUMER_ASSET_MAP'],['CONSUMER_ASSET_MAP','ASSET'],['ASSET','ASSET_RELATION'],['CONSUMER','BILL_PERIOD'],['METER','METER_ASSET_MAP'],['METER_ASSET_MAP','ASSET'],['METER','METER_EVENT'],['ASSET','ENERGY_BALANCE'],['METER_EVENT','ENERGY_BALANCE'],['BILL_PERIOD','ENERGY_BALANCE'],['ENERGY_BALANCE','EXCEPTION']];
+const erd=$('erd'),ep={};Object.keys(E).forEach(k=>{const e=E[k];e[3]=Math.min(e[3],300);ep[k]=[e[2]+75,e[3]+22]});
+E.EXCEPTION[3]=300;E.PUBLISHED_REPORT[3]=300;E.METER[3]=240;E.METER_EVENT[3]=240;E.BILL_PERIOD[3]=240;
+Object.keys(E).forEach(k=>ep[k]=[E[k][2]+75,E[k][3]+22]);
+L.forEach(l=>{const a=ep[l[0]],b=ep[l[1]];el('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:'var(--mu)','stroke-width':1.2},erd)});
+Object.keys(E).forEach(k=>{const g=el('g',{class:'node new',style:'cursor:pointer'},erd);el('rect',{x:E[k][2],y:E[k][3],width:150,height:44,rx:8},g);el('text',{x:E[k][2]+75,y:E[k][3]+26,'text-anchor':'middle'},g).textContent=k;
+ g.onclick=()=>{document.querySelectorAll('#erd .node').forEach(n=>n.classList.remove('hot'));g.classList.add('hot');$('ent').innerHTML=`<b>${k}</b> · key: ${esc(E[k][0])}<br>${esc(E[k][1])}`}});
+/* ---------- roadmap ---------- */
+const W=[['0 · Wk 1–2','Discovery','Measure existing delivery, exception visibility and action windows. Test UDS and shared-platform capability, quote alternatives, screen 50 high-gap + 50 comparison meters. Retain adequate existing capability. Funding: ₹1.80 L discovery envelope.'],['1 · Wk 3–5','Secure sandbox','Approve data boundary, residency, roles, source contracts, logging, recovery and a capped trial quote. Synthetic data until authorized.'],['2 · Wk 6–8','Build / compare','Implement simplest eligible path. Compare hourly, 15-min, 3-min and event policies; validate 11-entity model, case lifecycle, provisional vs settled rules.'],['3 · Wk 9–12','100-meter shadow','Paired study on same meters and periods. Track on-time %, p95, acknowledgement, corrections, false alerts, cost, actual action. No write-back.'],['4 · Wk 13–16','Investment review','Compare verified equal-scope quotes against realized benefit. Approve least-cost adequate option only after security, timing, correctness and NPV gate.'],['5 · Wk 17–24','Phased expansion','100 → 300 → 700 → up to 1,408 eligible meters. Revalidate each wave; pause or roll back if any gate fails.']];
+W.forEach((w,i)=>{const d=document.createElement('div');d.innerHTML=`<b>${w[0]}</b><br>${w[1]}`;d.onclick=()=>{[...$('tl').children].forEach(c=>c.classList.remove('on'));d.classList.add('on');$('wv').innerHTML=`<b>${w[1]}.</b> ${w[2]}`};$('tl').append(d)});$('tl').children[0].click();
+const G=[['1 Reuse','Existing UDS / group platform capability','Energy Audit + IT','Retain or enhance if adequate; compare like-for-like.'],['2 Source & access','Approved meter feeds, cadence, protected boundary','MDM + GIS + CISO','No approved timely source → no fast-path trial.'],['3 Timing & action','Event-specific intervention windows','Audit Cell + ops','p95 within window and ≥95% on time per event class.'],['4 Data integrity','Topology, partial inputs, billing settlement','Audit + GIS + data eng.','No missing-as-zero; no unmatched interval/bill comparisons.'],['5 Cost boundary','Incremental setup, support, shared pricing','Finance + procurement + IT','Quotes under affordable PV cost; capped pilot.'],['6 Realized value','Matched baseline vs pilot benefit','Finance + Audit + sponsor','NPV ≥ 0 plus security/parity, else do not scale.']];
+$('gates').innerHTML='<tr><th>Gate</th><th>Validate</th><th>Owner</th><th>Pass criterion</th></tr>'+G.map(g=>'<tr>'+g.map(c=>`<td>${c}</td>`).join('')+'</tr>').join('');
+/* ---------- finance (F01/F02) ---------- */
+const FP=[['Dedicated event-driven (reference)',56.16,71.27],['50% lower shared-service allowance',43.41,54.29],['75% lower shared + 25% lower support/integration',31.47,38.80],['Shared allowance fully avoided (theoretical bound)',30.65,37.31]];
+FP.forEach((f,i)=>$('path').add(new Option(f[0],i)));
+const pvF=[.5,1,1,1,1].map((r,i)=>r/Math.pow(1.1,i+1)).reduce((a,b)=>a+b);
+function fin(){const b=+$('ben').value,f=FP[$('path').value],pv=b*pvF,npv=pv-f[1];$('bv').textContent=b.toFixed(1);
+ $('fin').innerHTML=[['5-yr TCO',f[2].toFixed(2)],['PV of costs',f[1].toFixed(2)],['PV of benefits',pv.toFixed(2)],['NPV',(npv>=0?'+':'')+npv.toFixed(2)],['Break-even annual benefit',(f[1]/pvF).toFixed(2)]].map(x=>`<div><b class="${x[0]=='NPV'?(npv>=0?'pass':'fail'):''}">${x[1]}</b><span>${x[0]}${x[0]=='5-yr TCO'||x[0].startsWith('PV')||x[0]=='NPV'?' (₹ L)':''}</span></div>`).join('');
+ $('fnote').textContent=npv>=0?'Gate 6 financial test would pass at this benefit, if security, timing and parity gates also pass.':'NPV is negative: per the roadmap, do not scale. Fund evidence only (₹1.80 L discovery envelope) and seek reuse or a validated higher benefit. At the ₹6 L base case the affordable PV cost ceiling is ₹20.02 L.'}
+$('ben').oninput=fin;$('path').onchange=fin;fin();
+/* ---------- evidence & risk ---------- */
+const B=[['0–10%',122,51.1],['10–20%',172,183.9],['20–30%',273,396.5],['30–40%',240,480.4],['40–50%',162,429.0],['50–60%',21,134.1],['60–81%',17,118.8]];
+$('bands').innerHTML='<div class="note">Reported-loss band · feeders · energy difference (million kWh)</div>'+B.map(b=>`<div class="row" style="margin:4px 0"><div style="width:70px">${b[0]}</div><div style="width:50px" class="note">${b[1]}</div><div class="grow"><div class="bar" style="width:${b[2]/480.4*100}%"></div></div><div style="width:60px">${b[2]}</div></div>`).join('');
+const R=[['R01','Source access / cadence',4,5,'High','IT + MDM','Keep UDS; no expansion'],['R02','Missing meter / mapping',5,4,'High','Audit + GIS','Restrict pilot to eligible assets'],['R03','External OPTCL files',4,4,'High','Partner liaison','Retain periodic reporting'],['R04','Duplicates / corrections',4,4,'High','Data engineering','Pause, replay, reconcile'],['R05','Latency misses',3,4,'Medium','Cloud engineering','Tune cadence or retain existing'],['R06','Unauthorized access / OT exposure',3,5,'High','CISO + OT','Disconnect export'],['R07','Residency / privacy',3,5,'High','Legal + CISO','Block release'],['R08','Spend / lock-in',3,4,'Medium','FinOps','Pause scale, optimize'],['R09','Insufficient benefits',4,5,'High','Finance + audit','Do not scale']];
+$('risk').innerHTML='<tr><th>ID</th><th>Risk</th><th>L×I</th><th>Band</th><th>Owner</th><th>Fallback</th></tr>'+R.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}×${r[3]}=${r[2]*r[3]}</td><td><span class="pill ${r[4]}">${r[4]}</span></td><td>${r[5]}</td><td>${r[6]}</td></tr>`).join('');
+</script></body></html>
